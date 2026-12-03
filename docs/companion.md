@@ -20,13 +20,22 @@ for finder staging, host source access, and transfer limits.
 
 ## Submodule repositories
 
+Use the **Workspace scope** switcher above the session list to choose a repository
+or a discovered submodule (shown as **Parent › submodule**). Choose a **Worktree**
+to narrow the session list to one checkout, then open a session. The switcher is
+also available while reading a conversation.
+
+For a submodule that has not been discovered yet, choose **Switch to a submodule**,
+expand **Submodules**, and use **Open workspace** on the desired checkout to go
+directly to its session list.
+
 Open **Submodules** in the workspace review context, or under a worktree in the
 grouped session browser. Expand an initialized entry to discover its repository's
 worktrees, including checkouts outside the parent project. Discovery works from
 the companion without first expanding the Neovim sidebar.
 
 The checkout mounted in the parent is marked **in parent**. Each child worktree
-offers **Browse checkout**, ACP session creation, branch renaming, and worktree
+offers **Open workspace**, ACP session creation, branch renaming, and worktree
 removal where applicable. Use **New worktree** on the submodule repository to
 create another checkout. Child worktrees also expose their own Submodules section.
 Uninitialized entries are displayed without cloning or initializing them.

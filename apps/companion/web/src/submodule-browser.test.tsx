@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { SubmoduleBrowser } from './submodule-browser';
 import { SessionCreate } from './session-create';
+import { WorkspaceSwitcher } from './workspace-switcher';
 import type { Snapshot } from './types';
 
 const parent = { path: '/project', workspace: '/project', branch: 'main', target: 'parent-target' };
@@ -31,6 +32,31 @@ const entries = [
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+it('offers discovered submodules and their external worktrees in the workspace switcher', async () => {
+  const onChange = vi.fn();
+  render(
+    <WorkspaceSwitcher
+      snapshot={{
+        ...snapshot,
+        worktrees: [parent, ...children],
+        submodules: [{ worktree: parent.path, path: root, name: 'libs/core', workspace: root }],
+      }}
+      workspace={root}
+      worktree=""
+      online
+      onChange={onChange}
+    />,
+  );
+  expect(screen.getByRole('option', { name: 'Project › libs/core' })).toBeTruthy();
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Worktree' }), external);
+  expect(onChange).toHaveBeenCalledWith(root, external);
+  await userEvent.selectOptions(
+    screen.getByRole('combobox', { name: 'Workspace scope' }),
+    parent.workspace,
+  );
+  expect(onChange).toHaveBeenCalledWith(parent.workspace, '');
 });
 
 function setup() {
@@ -91,8 +117,8 @@ it('targets child repositories for lifecycle actions and external worktrees for 
   const externalTree = await screen.findByRole('group', {
     name: 'Submodule worktree core-fix (fix)',
   });
-  await userEvent.click(within(externalTree).getByRole('button', { name: 'Browse checkout' }));
-  expect(onOpen).toHaveBeenCalledWith(external);
+  await userEvent.click(within(externalTree).getByRole('button', { name: 'Open workspace' }));
+  expect(onOpen).toHaveBeenCalledWith(external, '/project/libs/core');
   await userEvent.click(within(externalTree).getByText('New AI session', { selector: 'summary' }));
   await userEvent.type(
     within(externalTree).getByRole('textbox', { name: 'Session name (optional)' }),

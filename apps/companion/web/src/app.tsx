@@ -37,6 +37,7 @@ import { CompanionHome } from './companion-home';
 import { NavigationIcon } from './navigation-icon';
 import { useDisplayPreferences, useWorkspacePreferences } from './preferences/use-preferences';
 import { WorkspaceReview } from './workspace-review';
+import { WorkspaceSwitcher } from './workspace-switcher';
 import { CancelReferenceTransfer } from './reference-browser';
 import { formatQuote, type Quote } from './quote';
 import { LifecycleForm } from './lifecycle-controls';
@@ -119,6 +120,7 @@ function Companion() {
     setRecent,
   } = useWorkspacePreferences();
   const [contextSearch, setContextSearch] = useState('');
+  const [sessionWorktree, setSessionWorktree] = useState('');
   const activeSnapshot = sceneSnapshot(snapshot);
   useEffect(() => {
     if (!snapshot?.connected) return;
@@ -126,6 +128,9 @@ function Companion() {
       workspaceScope &&
       !snapshot.workspaces.some(
         (workspace) => workspace.root === workspaceScope && workspace.in_scene !== false,
+      ) &&
+      !snapshot.worktrees.some(
+        (tree) => tree.workspace === workspaceScope && tree.in_scene !== false,
       )
     )
       setWorkspaceScope('');
@@ -543,21 +548,19 @@ function Companion() {
             returns.
           </p>
         )}
-        {!pairing && view !== 'conversation' && (
-          <Label className="workspace-scope">
-            Workspace scope
-            <NativeSelect
-              value={workspaceScope}
-              onChange={(event) => setWorkspaceScope(event.target.value)}
-            >
-              <option value="">All workspaces</option>
-              {activeSnapshot?.workspaces.map((workspace) => (
-                <option key={workspace.root} value={workspace.root}>
-                  {workspace.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </Label>
+        {!pairing && (
+          <WorkspaceSwitcher
+            snapshot={activeSnapshot}
+            workspace={workspaceScope}
+            worktree={sessionWorktree}
+            online={online}
+            onChange={(root, path) => {
+              setWorkspaceScope(root);
+              setSessionWorktree(path);
+              if (path) setReviewWorktree(path);
+              if (path || view === 'conversation') navigate('sessions');
+            }}
+          />
         )}
         {!pairing && view === 'home' && (
           <CompanionHome
@@ -672,7 +675,11 @@ function Companion() {
                 online={online}
                 disabled={!online || !!pending || !snapshot.epoch}
                 onAction={act}
-                onOpen={(path) => navigate(view, path)}
+                onOpen={(path, root) => {
+                  setWorkspaceScope(root || '');
+                  setSessionWorktree(path);
+                  navigate('sessions', path);
+                }}
               />
             )}
             <nav className="local-nav" aria-label="Workspace tools">
@@ -762,14 +769,33 @@ function Companion() {
           onRetry={submitPending}
         />
         <SessionBrowser
-          snapshot={scopedSnapshot}
+          snapshot={
+            scopedSnapshot && sessionWorktree
+              ? {
+                  ...scopedSnapshot,
+                  worktrees: scopedSnapshot.worktrees.filter(
+                    (tree) => tree.path === sessionWorktree,
+                  ),
+                  sessions: scopedSnapshot.sessions.filter(
+                    (session) =>
+                      session.scope === 'general' || session.worktree === sessionWorktree,
+                  ),
+                }
+              : scopedSnapshot
+          }
           selected={selected}
           active={view === 'sessions'}
           onSelect={openSession}
           onAction={act}
           actionsDisabled={!online || !!pending || !snapshot?.epoch}
           creationRequest={creationRequest}
-          onOpenWorktree={(path) => navigate('source', path)}
+          onOpenWorktree={(path) => {
+            setWorkspaceScope(
+              snapshot?.worktrees.find((tree) => tree.path === path)?.workspace || '',
+            );
+            setSessionWorktree(path);
+            navigate('sessions', path);
+          }}
         />
         {!pairing && (
           <WorkspaceReview

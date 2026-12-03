@@ -25,7 +25,7 @@ interface Props {
   online: boolean;
   disabled: boolean;
   onAction?: LifecycleAction;
-  onOpen?: (path: string) => void;
+  onOpen?: (path: string, workspace?: string) => void;
   ancestors?: string[];
 }
 
@@ -121,8 +121,12 @@ function Discovery({
               </p>
               <p className="navigation-path">{child.path}</p>
               {onOpen && (
-                <Button variant="outline" disabled={!online} onClick={() => onOpen(child.path)}>
-                  Browse checkout
+                <Button
+                  variant="outline"
+                  disabled={!online}
+                  onClick={() => onOpen(child.path, listing.workspace)}
+                >
+                  Open workspace
                 </Button>
               )}
               {onAction && (
