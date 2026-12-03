@@ -49,9 +49,14 @@ it('offers discovered submodules and their external worktrees in the workspace s
       onChange={onChange}
     />,
   );
+  const switcher = screen.getByRole('button', { name: /Switch workspace:/ });
+  expect(switcher.getAttribute('aria-expanded')).toBe('false');
+  await userEvent.click(switcher);
+  expect(switcher.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getByRole('option', { name: 'Project › libs/core' })).toBeTruthy();
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Worktree' }), external);
   expect(onChange).toHaveBeenCalledWith(root, external);
+  expect(switcher.getAttribute('aria-expanded')).toBe('false');
   await userEvent.selectOptions(
     screen.getByRole('combobox', { name: 'Workspace scope' }),
     parent.workspace,

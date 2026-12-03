@@ -130,7 +130,9 @@ export function SessionBrowser({
         />
       </div>
       <div hidden={scope !== 'workspace'}>
-        <p className="navigation-help">Find your agents or manage workspaces and worktrees.</p>
+        <p className="navigation-help hidden sm:block">
+          Find your agents or manage workspaces and worktrees.
+        </p>
         {onAction && !grouped && (
           <SessionCreate
             snapshot={snapshot}
@@ -139,7 +141,10 @@ export function SessionBrowser({
             request={creationRequest}
           />
         )}
-        <div className="local-nav" aria-label="Session filters">
+        <div
+          className="local-nav max-sm:flex-nowrap! max-sm:overflow-x-auto max-sm:pb-1"
+          aria-label="Session filters"
+        >
           {[
             ['all', 'All'],
             ['running', 'Running'],

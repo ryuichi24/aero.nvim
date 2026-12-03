@@ -24,6 +24,8 @@ Use the **Workspace scope** switcher above the session list to choose a reposito
 or a discovered submodule (shown as **Parent › submodule**). Choose a **Worktree**
 to narrow the session list to one checkout, then open a session. The switcher is
 also available while reading a conversation.
+On phones, tap the compact workspace/branch row to reveal the switching controls.
+Choosing a worktree collapses the controls so the session list stays in view.
 
 For a submodule that has not been discovered yet, choose **Switch to a submodule**,
 expand **Submodules**, and use **Open workspace** on the desired checkout to go
