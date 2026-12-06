@@ -41,6 +41,8 @@ function M.start(s, win, resume, agent, buf, on_exit)
 
 	-- A virtual terminal lets us seed scrollback before connecting the new PTY.
 	term = vim.api.nvim_open_term(buf, {
+		-- PTY output already contains the application's exact cursor-control bytes.
+		force_crlf = false,
 		on_input = function(_, _, _, data)
 			if job and job > 0 and s.job == job then
 				vim.fn.chansend(job, data)
@@ -140,18 +142,36 @@ function M.start(s, win, resume, agent, buf, on_exit)
 			end
 		end,
 	})
+	local resize_pending = false
 	vim.api.nvim_create_autocmd({ "VimResized", "WinResized", "BufWinEnter" }, {
 		group = group,
 		callback = function()
-			if s.buf ~= buf or s.job ~= job then
+			if resize_pending then
 				return
 			end
 
-			local visible = vim.fn.bufwinid(buf)
+			resize_pending = true
 
-			if visible ~= -1 then
-				vim.fn.jobresize(job, vim.api.nvim_win_get_width(visible), vim.api.nvim_win_get_height(visible))
-			end
+			-- Let window layout and the virtual terminal settle before the PTY redraws.
+			vim.schedule(function()
+				resize_pending = false
+
+				if s.buf ~= buf or s.job ~= job or not vim.api.nvim_buf_is_valid(buf) then
+					return
+				end
+
+				local visible = vim.fn.bufwinid(buf)
+
+				if visible ~= -1 then
+					-- The process may exit before its scheduled on_exit callback clears s.job.
+					pcall(
+						vim.fn.jobresize,
+						job,
+						vim.api.nvim_win_get_width(visible),
+						vim.api.nvim_win_get_height(visible)
+					)
+				end
+			end)
 		end,
 	})
 	return true
