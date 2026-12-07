@@ -1,5 +1,43 @@
 @import 'tailwindcss';
 
+.drawer-backdrop {
+  @apply fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px];
+}
+.companion-drawer {
+  @apply fixed inset-y-0 right-0 z-50 flex h-dvh w-[min(30rem,94vw)] flex-col border-l border-border bg-panel text-foreground shadow-2xl outline-none;
+}
+.companion-drawer[data-side='left'] {
+  @apply right-auto left-0 w-[min(22rem,90vw)] border-r border-l-0;
+}
+.drawer-heading {
+  @apply flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-border px-4 font-semibold;
+}
+.drawer-body {
+  @apply min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))];
+}
+.drawer-navigation {
+  @apply mb-6 grid grid-cols-2 gap-2;
+}
+.drawer-navigation button {
+  @apply min-h-14 justify-start;
+}
+.drawer-navigation button[aria-current='page'],
+.drawer-sessions button[aria-current='page'] {
+  @apply bg-accent text-foreground;
+}
+.drawer-section-heading {
+  @apply my-3 text-xs font-medium tracking-wider text-muted-foreground uppercase;
+}
+.drawer-sessions {
+  @apply grid gap-1;
+}
+.drawer-sessions button {
+  @apply h-auto min-h-14 flex-col items-start whitespace-normal py-3 text-left;
+}
+.drawer-sessions button span {
+  @apply max-w-full wrap-anywhere;
+}
+
 /* Neutral editor surfaces, shared by existing Tailwind slate utilities. */
 @theme {
   --color-slate-950: #090909;
@@ -260,13 +298,13 @@
 }
 
 .companion-header {
-  @apply mx-auto grid max-w-4xl grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3;
+  @apply mx-auto grid max-w-4xl grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2;
 }
 .companion-header #connection {
   @apply min-w-0 text-right text-xs;
 }
 .header-actions {
-  @apply col-span-2 flex min-w-0 flex-wrap items-center justify-between gap-2;
+  @apply col-span-3 flex min-w-0 flex-wrap items-center justify-between gap-2;
 }
 .header-actions .scene-picker {
   @apply m-0 flex min-w-0 basis-full items-center gap-3 text-sm text-muted-foreground sm:basis-auto;
@@ -315,7 +353,7 @@
 }
 @media (min-width: 768px) {
   .companion-header {
-    @apply grid-cols-[auto_1fr_auto];
+    @apply grid-cols-[auto_auto_1fr_auto];
   }
   .companion-header #connection {
     @apply text-left text-sm;
@@ -1184,7 +1222,7 @@ body:has(#conversation:not([hidden])) .todo-notifications {
 }
 @media (max-width: 639px) {
   .companion-header {
-    @apply grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1;
+    @apply grid-cols-[auto_1fr_auto] gap-x-2 gap-y-1;
   }
   .companion-header h1 > span {
     @apply hidden;
@@ -1193,7 +1231,7 @@ body:has(#conversation:not([hidden])) .todo-notifications {
     @apply col-span-full row-start-2 text-left;
   }
   .header-actions {
-    @apply col-start-2 col-end-[-1] row-start-1 justify-end gap-2;
+    @apply col-span-full row-start-3 justify-end gap-2;
   }
   .header-actions .attention-trigger {
     @apply flex-initial px-2 py-0 text-xs;
