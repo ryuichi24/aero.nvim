@@ -1,6 +1,7 @@
 // Conversation screen composition; server state, routing and action recovery are external.
 import { useMemo, type RefObject } from 'react';
 import { Button } from '../components/ui/button';
+import { Drawer } from '../components/ui/drawer';
 import { Collapsible, CollapsibleTrigger } from '../components/ui/collapsible';
 import { useCompanionState } from '../companion-context';
 import { groupSessions, sessionLocation } from '../sessionGroups';
@@ -139,67 +140,89 @@ export function ConversationScreen({
           </Collapsible>
         )}
       </div>
-      <div hidden={tab !== 'details'}>
-        {session && (
-          <>
-            <SessionMetadata session={session} />
-            <AgentTodos todos={latestTodos(session.blocks || [])} />
-            <div aria-label="Session actions">
-              <AssignmentStatus session={session} />
-              {snapshot && session.scope !== 'general' && (
-                <BoardAssignment
-                  key={session.id}
-                  session={session}
-                  snapshot={snapshot}
+      <Drawer
+        open={view === 'conversation' && tab !== 'conversation'}
+        onOpenChange={(open) => {
+          if (!open) onTab('conversation');
+        }}
+        title={tab === 'artifacts' ? 'Artifacts' : 'Session details'}
+      >
+        <nav className="local-nav" aria-label="Session context">
+          <Button
+            variant={tab === 'details' ? 'secondary' : 'ghost'}
+            onClick={() => onTab('details')}
+          >
+            Details
+          </Button>
+          <Button
+            variant={tab === 'artifacts' ? 'secondary' : 'ghost'}
+            onClick={() => onTab('artifacts')}
+          >
+            Artifacts
+          </Button>
+        </nav>
+        <div hidden={tab !== 'details'}>
+          {session && (
+            <>
+              <SessionMetadata session={session} />
+              <AgentTodos todos={latestTodos(session.blocks || [])} />
+              <div aria-label="Session actions">
+                <AssignmentStatus session={session} />
+                {snapshot && session.scope !== 'general' && (
+                  <BoardAssignment
+                    key={session.id}
+                    session={session}
+                    snapshot={snapshot}
+                    disabled={lifecycleDisabled}
+                    onAction={onAction}
+                  />
+                )}
+                {resume}
+                <LifecycleForm
+                  key={`rename:${session.id}`}
+                  title="Rename session"
+                  path="session_rename"
+                  data={{ session: session.id, target: session.target }}
+                  field="name"
+                  initial={session.name}
                   disabled={lifecycleDisabled}
                   onAction={onAction}
                 />
-              )}
-              {resume}
-              <LifecycleForm
-                key={`rename:${session.id}`}
-                title="Rename session"
-                path="session_rename"
-                data={{ session: session.id, target: session.target }}
-                field="name"
-                initial={session.name}
-                disabled={lifecycleDisabled}
-                onAction={onAction}
+                <LifecycleForm
+                  title="Delete session"
+                  path="session_delete"
+                  data={{ session: session.id, target: session.target }}
+                  destructive
+                  disabled={lifecycleDisabled}
+                  onAction={onAction}
+                />
+              </div>
+            </>
+          )}
+        </div>
+        <div hidden={tab !== 'artifacts'}>
+          {session && (
+            <>
+              <ArticleBrowser
+                key={`articles:${snapshot?.epoch}:${session.id}:${session.conversation}`}
+                session={session}
+                epoch={snapshot?.epoch}
+                online={online}
+                active={view === 'conversation' && tab === 'artifacts'}
               />
-              <LifecycleForm
-                title="Delete session"
-                path="session_delete"
-                data={{ session: session.id, target: session.target }}
-                destructive
-                disabled={lifecycleDisabled}
-                onAction={onAction}
+              <Screenshots
+                key={`screenshots:${session.id}:${session.conversation}`}
+                session={session}
               />
-            </div>
-          </>
-        )}
-      </div>
-      <div hidden={tab !== 'artifacts'}>
-        {session && (
-          <>
-            <ArticleBrowser
-              key={`articles:${snapshot?.epoch}:${session.id}:${session.conversation}`}
-              session={session}
-              epoch={snapshot?.epoch}
-              online={online}
-              active={view === 'conversation' && tab === 'artifacts'}
-            />
-            <Screenshots
-              key={`screenshots:${session.id}:${session.conversation}`}
-              session={session}
-            />
-            <Recordings
-              key={`recordings:${session.id}:${session.conversation}`}
-              session={session}
-            />
-          </>
-        )}
-      </div>
-      <div className="session-conversation" hidden={tab !== 'conversation'}>
+              <Recordings
+                key={`recordings:${session.id}:${session.conversation}`}
+                session={session}
+              />
+            </>
+          )}
+        </div>
+      </Drawer>
+      <div className="session-conversation">
         {resume}
         {summary?.transcript_lazy && history.isLoading && (
           <p role="status">Loading saved conversation…</p>
@@ -220,14 +243,14 @@ export function ConversationScreen({
             snapshot?.worktrees.find((tree) => tree.path === session?.worktree)?.reports_directory
           }
           online={!!snapshot?.connected}
-          active={view === 'conversation' && tab === 'conversation'}
+          active={view === 'conversation'}
           composer={
             <PromptComposer
               session={session}
               snapshot={snapshot}
               promptRef={promptRef}
               onAction={onAction}
-              active={view === 'conversation' && tab === 'conversation'}
+              active={view === 'conversation'}
             />
           }
           feedback={

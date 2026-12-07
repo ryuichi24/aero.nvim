@@ -7,6 +7,26 @@ import type { Snapshot } from './types';
 import { FakeEvents, initial, response, connect, open, draft } from './test/companion-harness';
 
 describe('mobile companion', () => {
+  it('opens navigation without replacing the conversation and restores focus on Escape', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({})));
+    render(<App />);
+    connect();
+    await open();
+    draft('Keep this draft');
+    const transcript = screen.getByRole('region', { name: 'Conversation transcript' });
+    const trigger = screen.getByRole('button', { name: 'Open navigation' });
+    await userEvent.click(trigger);
+    const drawer = screen.getByRole('dialog', { name: 'Navigation' });
+    expect(within(drawer).getByRole('button', { name: /Test agent/ })).toBeTruthy();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Navigation' })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.getByRole('region', { name: 'Conversation transcript' })).toBe(transcript);
+    expect(
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Follow-up prompt' }).value,
+    ).toBe('Keep this draft');
+  });
+
   it('switches scenes through the host and follows authoritative scene updates', async () => {
     const fetch = vi.fn().mockResolvedValue(response({ result: { status: 'accepted' } }));
     vi.stubGlobal('fetch', fetch);
@@ -386,13 +406,15 @@ describe('mobile companion', () => {
       screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Follow-up prompt' }).value,
     ).toBe('Keep my session');
     await userEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(screen.getByRole('dialog', { name: 'Session details' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Close session details' }));
     top = 700;
     fireEvent.scroll(window);
     await userEvent.click(screen.getByRole('button', { name: 'Inbox' }));
     top = 0;
     fireEvent.scroll(window);
     await userEvent.click(screen.getByRole('button', { name: 'Sessions' }));
-    expect(screen.getByRole('region', { name: 'Session metadata' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Conversation transcript' })).toBe(transcript);
     expect(top).toBe(700);
     await userEvent.click(screen.getByRole('button', { name: '← All sessions' }));
     await userEvent.click(screen.getByRole('button', { name: 'Home' }));
@@ -412,7 +434,7 @@ describe('mobile companion', () => {
     render(<App />);
     connect();
     expect(screen.getByRole('region', { name: 'Session metadata' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Conversation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close session details' }));
     expect(
       screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Follow-up prompt' }).value,
     ).toBe('Survive reload');
@@ -828,6 +850,7 @@ describe('mobile companion', () => {
     await userEvent.click(gallery.querySelector('a')!);
     expect(screen.getByRole('dialog', { name: 'Screenshot preview' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Close artifacts' }));
     await userEvent.click(screen.getByRole('button', { name: '← All sessions' }));
     await open();
     await userEvent.click(screen.getByRole('button', { name: 'Artifacts' }));

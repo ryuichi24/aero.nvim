@@ -5,6 +5,8 @@ import { NativeSelect } from './components/ui/native-select';
 import { Checkbox } from './components/ui/checkbox';
 import { Label } from './components/ui/label';
 import { Dialog } from './components/ui/dialog';
+import { Drawer } from './components/ui/drawer';
+import { MenuIcon } from 'lucide-react';
 import { Collapsible, CollapsibleTrigger } from './components/ui/collapsible';
 import {
   QueryClient,
@@ -120,6 +122,7 @@ function Companion() {
     setRecent,
   } = useWorkspacePreferences();
   const [contextSearch, setContextSearch] = useState('');
+  const [navigationOpen, setNavigationOpen] = useState(false);
   const [sessionWorktree, setSessionWorktree] = useState('');
   const activeSnapshot = sceneSnapshot(snapshot);
   useEffect(() => {
@@ -224,6 +227,7 @@ function Companion() {
   }, [view, pairing]);
 
   function openSession(selection: Selection) {
+    setNavigationOpen(false);
     if (attentionHost instanceof HTMLDialogElement) attentionHost.close();
     setAttentionOpen(false);
     setAttentionHost(null);
@@ -289,6 +293,15 @@ function Companion() {
     >
       <header className="sticky top-0 z-20 border-b border-slate-700/60 bg-slate-900/95 px-4 py-3 backdrop-blur sm:px-6">
         <div className="companion-header">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Open navigation"
+            aria-expanded={navigationOpen}
+            onClick={() => setNavigationOpen(true)}
+          >
+            <MenuIcon aria-hidden="true" />
+          </Button>
           <h1 className="text-2xl font-bold tracking-tight">
             Aero
             <span className="mt-0.5 block text-xs font-normal tracking-wide text-slate-400">
@@ -482,6 +495,97 @@ function Companion() {
           Workspace
         </Button>
       </nav>
+      <Drawer open={navigationOpen} onOpenChange={setNavigationOpen} title="Navigation" side="left">
+        <nav className="drawer-navigation" aria-label="Browse companion">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setNavigationOpen(false);
+              navigate('home');
+            }}
+          >
+            Overview
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setNavigationOpen(false);
+              navigate('sessions');
+            }}
+          >
+            Browse all sessions
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setNavigationOpen(false);
+              navigate('inbox');
+            }}
+          >
+            Permission inbox
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setNavigationOpen(false);
+              navigate(lastWorkspaceView);
+            }}
+          >
+            Review workspace
+          </Button>
+        </nav>
+        {!pairing && (
+          <WorkspaceSwitcher
+            snapshot={activeSnapshot}
+            workspace={workspaceScope}
+            worktree={sessionWorktree}
+            online={online}
+            onChange={(root, path) => {
+              setWorkspaceScope(root);
+              setSessionWorktree(path);
+              if (path) setReviewWorktree(path);
+              navigate('sessions');
+            }}
+          />
+        )}
+        <div className="drawer-section-heading">Recent sessions</div>
+        <div className="drawer-sessions">
+          {[...(scopedSnapshot?.sessions || [])]
+            .sort((a, b) => {
+              const rank = (id: string) =>
+                recent.includes(id) ? recent.indexOf(id) : recent.length;
+              return rank(a.id) - rank(b.id);
+            })
+            .map((session) => (
+              <Button
+                key={session.id}
+                variant="ghost"
+                aria-current={
+                  selected?.id === session.id && view === 'conversation' ? 'page' : undefined
+                }
+                onClick={() => openSession({ id: session.id, conversation: session.conversation })}
+              >
+                <span>{session.name}</span>
+                <span className="text-xs text-muted-foreground">
+                  {session.status} · {session.agent}
+                </span>
+              </Button>
+            ))}
+          {!scopedSnapshot?.sessions.length && (
+            <p className="text-sm text-muted-foreground">Your sessions will appear here.</p>
+          )}
+        </div>
+        <Button
+          className="mt-4 w-full"
+          onClick={() => {
+            setNavigationOpen(false);
+            setCreationRequest((value) => value + 1);
+            navigate('sessions');
+          }}
+        >
+          New session
+        </Button>
+      </Drawer>
       <main className="mx-auto w-full max-w-4xl px-3 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6">
         {pairing && (
           <form
@@ -548,7 +652,7 @@ function Companion() {
             returns.
           </p>
         )}
-        {!pairing && (
+        {!pairing && view !== 'conversation' && (
           <WorkspaceSwitcher
             snapshot={activeSnapshot}
             workspace={workspaceScope}
@@ -558,7 +662,7 @@ function Companion() {
               setWorkspaceScope(root);
               setSessionWorktree(path);
               if (path) setReviewWorktree(path);
-              if (path || view === 'conversation') navigate('sessions');
+              if (path) navigate('sessions');
             }}
           />
         )}
